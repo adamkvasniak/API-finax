@@ -14,6 +14,10 @@ dependencies = [
   "sqlalchemy>=2.0,<3.0",
   "psycopg[binary]>=3.1,<4.0",
   "pydantic-settings>=2.2,<3.0",
+  "email-validator>=2.1,<3.0",
+  "python-jose[cryptography]>=3.3,<4.0",
+  "passlib[bcrypt]>=1.7,<2.0",
+  "python-multipart>=0.0.9,<1.0",
 ]
 
 [project.optional-dependencies]
@@ -37,3 +41,7 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N"]
 ignore = []
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["alembic*"]
