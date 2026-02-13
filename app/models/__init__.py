@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models package.
+from app.models.todo import Todo
+from app.models.user import User
 
-Import model modules here when they are created so metadata is registered.
-"""
+__all__ = ["User", "Todo"]
