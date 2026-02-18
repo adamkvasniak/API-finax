@@ -3,16 +3,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from jose import JWTError, jwt
+from fastapi import HTTPException, status
+from jose import ExpiredSignatureError, JWTError, jwt
 from passlib.context import CryptContext
 
 from app.core.config import settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-
-class TokenDecodeError(ValueError):
-    """Raised when an access token cannot be decoded or validated."""
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -35,15 +32,36 @@ def create_access_token(subject: str, expires_delta: timedelta) -> str:
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
-def decode_token(token: str) -> dict[str, Any]:
-    """Decode and validate a JWT token payload, raising TokenDecodeError on failure."""
+def _credentials_exception() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def decode_access_token(token: str) -> dict[str, Any]:
+    """Decode and validate a JWT access token."""
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+    except ExpiredSignatureError as exc:
+        raise _credentials_exception() from exc
     except JWTError as exc:
-        raise TokenDecodeError("Authentication failed") from exc
+        raise _credentials_exception() from exc
 
-    subject = payload.get("sub")
-    if not isinstance(subject, str) or not subject:
-        raise TokenDecodeError("Authentication failed")
+    if not isinstance(payload, dict):
+        raise _credentials_exception()
 
     return payload
+
+
+def extract_subject(payload: dict[str, Any]) -> int:
+    """Extract the user id from the token subject claim."""
+    subject = payload.get("sub")
+    if subject is None:
+        raise _credentials_exception()
+
+    try:
+        return int(subject)
+    except (TypeError, ValueError) as exc:
+        raise _credentials_exception() from exc
